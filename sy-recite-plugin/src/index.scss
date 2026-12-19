@@ -820,6 +820,10 @@ html[data-theme-mode="dark"] .recite-floatbar {
 .recite-floatbar .recite-btn-text { display: none; }
 .recite-floatbar button:hover {
     transform: translateY(-1px);
+    // transform 会让按钮自己成为一个层叠上下文，思源提示气泡（b3-tooltips 的 ::after，
+    // z-index 1000000）就被困在按钮里、压不过浮条里的宠物（z-index 999）——长气泡的左端
+    // 伸到宠物底下被盖住（650189 2026-12-19 报，挖空提示）。悬停时连按钮带气泡提到宠物之上
+    z-index: 1000;
 }
 // 次要操作（退出=温和语义）ghost 细边弱字，hover 中性提亮；破坏性操作（删除）挂
 // recite-btn-danger hover 才转淡红（思源 error 色）——三角色战役后退出不再危险示色

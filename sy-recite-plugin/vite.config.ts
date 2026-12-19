@@ -79,6 +79,10 @@ export default defineConfig({
 
       output: {
         entryFileNames: "[name].js",
+        // 产物只能是单文件：思源内核只把 index.js 发给前端，拆出去的分块浏览器拿不到、整个插件挂不上。
+        // 这边打包时也带着番茄共享库，共享库里一有懒导入就跟着被拆（12-17 实证：refDocUtils 的懒导入
+        // 把仿写的产物拆成了 logUtils-*.cjs 等）。Rolldown 默认拆包，以前没拆只是碰巧，这里明写关掉才算钉死。
+        codeSplitting: false,
         assetFileNames: (assetInfo) => {
           if (assetInfo.name === "style.css") {
             return "index.css";

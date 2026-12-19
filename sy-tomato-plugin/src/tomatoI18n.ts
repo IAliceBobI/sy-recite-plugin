@@ -534,6 +534,55 @@ export class TomatoI18n extends TomatoI18nABC {
             default: return "Show annotations beside the text (cards in nearby blank space, linked back by a line)";
         }
     }
+    /** 批注「显示在段落下面」开关（纯文字，2026-12-03 bear 定）：批注直接用文字显示在段落下面，正文自动让位；
+     *  和就近常显二选一 */
+    public get 批注显示在段落下面() {
+        switch (this.lang) {
+            case "zh_CN": return "批注显示在段落下面（纯文字，正文自动让位）";
+            case "zh_CHT": return "批註顯示在段落下面（純文字，正文自動讓位）";
+            case "ja_JP": return "注釈を段落の下に表示（テキストのみ、本文が自動的に空きを作る）";
+            case "en_US":
+            default: return "Show annotations as plain text under each paragraph (the text makes room automatically)";
+        }
+    }
+    /** 批注「存成文档里的块」开关（2026-12-03 bear 定）：新建批注时在被批的段落后面落一个引述块 */
+    public get 批注存成文档里的块() {
+        switch (this.lang) {
+            case "zh_CN": return "批注存成文档里的块（能被引用、能互相链接）";
+            case "zh_CHT": return "批註存成文件裡的區塊（能被引用、能互相連結）";
+            case "ja_JP": return "注釈をドキュメント内のブロックにする（参照・相互リンク可能）";
+            case "en_US":
+            default: return "Save annotations as blocks in the document (referenceable and linkable)";
+        }
+    }
+    /** 开关下面的按钮：把当前文档里还没落块的批注逐条落成块 */
+    public get 当前文档里以前的批注转成块() {
+        switch (this.lang) {
+            case "zh_CN": return "把当前文档里以前的批注转成块";
+            case "zh_CHT": return "把目前文件裡以前的批註轉成區塊";
+            case "ja_JP": return "このドキュメント内の以前の注釈をブロックに変換";
+            case "en_US":
+            default: return "Turn earlier annotations in this document into blocks";
+        }
+    }
+    public 已转成块的批注数(n: number) {
+        switch (this.lang) {
+            case "zh_CN": return `已把 ${n} 条批注转成块`;
+            case "zh_CHT": return `已把 ${n} 條批註轉成區塊`;
+            case "ja_JP": return `${n} 件の注釈をブロックに変換しました`;
+            case "en_US":
+            default: return `Turned ${n} annotation${n === 1 ? "" : "s"} into blocks`;
+        }
+    }
+    public get 没有要转的批注() {
+        switch (this.lang) {
+            case "zh_CN": return "当前文档里没有要转的批注（已经是块的、正文是空的都不用转）";
+            case "zh_CHT": return "目前文件裡沒有要轉的批註（已經是區塊的、正文是空的都不用轉）";
+            case "ja_JP": return "変換する注釈はありません（すでにブロックのもの、本文が空のものは対象外です）";
+            case "en_US":
+            default: return "No annotations to convert here (ones that are already blocks, or have no text, are skipped)";
+        }
+    }
     // 批注自己的颜色（Pro，2026-12-02）：气泡 foot 的色点按钮和色板
     public get 批注颜色() {
         switch (this.lang) {
@@ -16034,6 +16083,68 @@ export class TomatoI18n extends TomatoI18nABC {
             case "ja_JP": return "このドキュメントとサブドキュメントを復習";
             case "en_US":
             default: return "Review this doc and subdocuments";
+        }
+    }
+    // 闪卡 3.9.0 恢复（共用适配层文案，一次加齐五个键；译文取自施工修订 03 的 1-5）：
+    // 标题栏复习钮在 3.9.0 新机制下的提示（钮开出来的本来就只是本篇，不再带子文档）
+    public get 复习此文档() {
+        switch (this.lang) {
+            case "zh_CN": return "复习此文档";
+            case "zh_CHT": return "復習此文檔";
+            case "ja_JP": return "このドキュメントを復習";
+            case "en_US":
+            default: return "Review this document";
+        }
+    }
+    // 3.9.0 停在「数据迁移没完成」的状态时，闪卡的写接口被内核拒掉（flashMode.noteWriteRejected，每句每个会话提示一次）
+    public get 闪卡数据还在迁移暂时改不了() {
+        switch (this.lang) {
+            case "zh_CN": return "闪卡数据还在迁移，暂时改不了，稍后再试";
+            case "zh_CHT": return "閃卡資料還在遷移，暫時改不了，稍後再試";
+            case "ja_JP": return "フラッシュカードのデータは移行中です。少し待ってからやり直してください";
+            case "en_US":
+            default: return "Flashcard data is still migrating. Please try again later";
+        }
+    }
+    // 每日新卡额度用完时，渐进阅读卡的首评被内核挡掉（这张卡当天留作新卡是内核自己的规矩）
+    public get 今日闪卡名额用完() {
+        switch (this.lang) {
+            case "zh_CN": return "今天的闪卡名额用完了，这张卡先留作新卡；可以去排期预设把每日新卡额度调大";
+            case "zh_CHT": return "今天的閃卡名額用完了，這張卡先留作新卡；可以去排期預設把每日新卡額度調大";
+            case "ja_JP": return "本日のフラッシュカードの枠を使い切りました。このカードは新規のまま残ります。スケジュールプリセットで 1 日の新規カード上限を引き上げられます";
+            case "en_US":
+            default: return "Today's flashcard quota is used up. This card stays new for now; you can raise the daily new-card limit in the schedule preset";
+        }
+    }
+    // 新复习界面里按「复习界面内推迟」时读不到范围（插件刚重载、还没翻卡）：不推迟，提示这一句
+    public get 先翻一张卡再试() {
+        switch (this.lang) {
+            case "zh_CN": return "先翻一张卡再试";
+            case "zh_CHT": return "先翻一張卡再試";
+            case "ja_JP": return "先に 1 枚カードをめくってからやり直してください";
+            case "en_US":
+            default: return "Show the next card first, then try again";
+        }
+    }
+    // 渐进建阅读卡时，卡源没恢复成功：这张不建、提示一次，下一轮巡查再建
+    public get 阅读卡闪卡数据没恢复成功() {
+        switch (this.lang) {
+            case "zh_CN": return "阅读卡的闪卡数据没恢复成功，这次没建，稍后会再试";
+            case "zh_CHT": return "閱讀卡的閃卡資料沒恢復成功，這次沒建，稍後會再試";
+            case "ja_JP": return "リーディングカードのフラッシュカードデータを復元できませんでした。今回は作成せず、後でもう一度試します";
+            case "en_US":
+            default: return "Couldn't restore the flashcard data for this reading card. It won't be created this time; will retry later";
+        }
+    }
+    // 新复习界面的卡面里开着内嵌编辑器时按 ⌥F9 撤卡、⌘⇧9 删块：跳不过当前卡，就不撤卡、不删块，提示这一句。
+    // 「继续复习」是思源自己的钮（languages.continueReview1），点它退出编辑
+    public get 先点继续复习退出编辑再删() {
+        switch (this.lang) {
+            case "zh_CN": return "先点「继续复习」退出编辑，再删这张卡";
+            case "zh_CHT": return "先點「繼續複習」退出編輯，再刪這張卡";
+            case "ja_JP": return "先に「復習を続ける」で編集を終えてから削除してください";
+            case "en_US":
+            default: return "Click \"Continue Review\" to leave editing first, then delete this card";
         }
     }
     // issue #82：标题栏复习钮的设置项文案（按钮 tooltip 复用「复习此文档及子文档」）

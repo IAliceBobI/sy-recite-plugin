@@ -520,9 +520,14 @@ export function isPopoverUI(protyle: Protyle) {
     return !!e?.closest(".block__popover");
 }
 
+// 复习卡宿主的编辑器：思源 3.8 及更早是卡面根（带 card__block 类）；3.9.0 的新复习界面里，卡面根在 .card__v2-session
+// 下面，卡面里另开的内嵌编辑器在 [data-flashcard-inline-editor] 里，这两个容器不带 card__block，往上看祖先才认得出来
 export function isCardUI(protyle: Protyle) {
     const e = protyle?.protyle?.element as HTMLElement;
-    return e?.classList?.contains("card__block");
+    if (!e) return false;
+    return e.classList?.contains("card__block")
+        || !!e.closest(".card__v2-session")
+        || !!e.closest("[data-flashcard-inline-editor]");
 }
 
 /** 内核反链面板（sy__backlink 三型容器）/对话框（b3-dialog）内的编辑器：不发
@@ -636,6 +641,21 @@ export function popoverEditors(panel: HTMLElement): IProtyle[] {
         for (const e of bp.editors ?? []) {
             const p = e?.protyle;
             if (p?.element && p.wysiwyg?.element && panel.contains(p.element)) out.push(p);
+        }
+    }
+    return out;
+}
+
+/** 思源搜索对话框里的预览编辑器们（挂成对话框的全局搜索；停靠成页签的搜索没有公开的登记处，不在此列）：对话框登记在
+ *  window.siyuan.dialogs 里，思源把两份预览编辑器挂在它的 editors 上（app/src/search/spread.ts）。它们不在 getAllEditor 里、
+ *  也不在 blockPanels 里，「文档加载好」的事件没赶上的时候（插件重载）只能从这里找。对话框已经关了、还没登记 → 空数组 */
+export function dialogSearchEditors(): IProtyle[] {
+    const dialogs = (globalThis as { siyuan?: { dialogs?: unknown[] } }).siyuan?.dialogs ?? [];
+    const out: IProtyle[] = [];
+    for (const d of dialogs as Array<{ editors?: { edit?: Protyle; unRefEdit?: Protyle } }>) {
+        for (const e of [d?.editors?.edit, d?.editors?.unRefEdit]) {
+            const p = e?.protyle;
+            if (p?.element && p.wysiwyg?.element && isSearchUI({ protyle: p } as Protyle)) out.push(p);
         }
     }
     return out;
