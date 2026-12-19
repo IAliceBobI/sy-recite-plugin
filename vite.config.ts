@@ -1,5 +1,5 @@
 import { resolve } from "path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin, type Rolldown } from "vite";
 import minimist from "minimist";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import livereload from "rollup-plugin-livereload";
@@ -11,6 +11,30 @@ const isWatch = args.watch || args.w || false;
 const devDistDir = process.env.SYPLUGINDIR ? process.env.SYPLUGINDIR + "/sy-recite-plugin" : "build";
 const distDir = devDistDir;
 
+// 产物只能是单文件的第二道闸。下面 output 里的 codeSplitting: false 拦的是「被拆包」，但有一种情况它拦不住——Rolldown 照样会
+// 另吐一个分块文件：几处懒导入各自牵进一个模块、这些模块和引用方绕成循环、而那几句懒导入所在的代码在这个插件里没人用、
+// 被整个裁掉的时候（2026-12-19 实证：仿写、工作台的产物里多出 flashApi-*.cjs——里面是番茄共享库的 flashMode、flashCardMarkDom，
+// 入口里搜不到它的文件名，是个没人加载的死文件；番茄、渐进里那段代码有人用，就不出）。这里在写盘前看一眼：入口没引用到的
+// 分块直接丢掉；入口真引用到了分块＝还是被拆包了，让构建报错停下，别把一个装不上的插件发出去。
+function singleFileOnly(): Plugin {
+  return {
+    name: "sy-single-file-only",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const chunks = Object.values(bundle).filter((item): item is Rolldown.OutputChunk => item.type === "chunk");
+      const entries = chunks.filter((chunk) => chunk.isEntry);
+      for (const chunk of chunks) {
+        if (chunk.isEntry) continue;
+        if (entries.some((entry) => entry.code.includes(chunk.fileName))) {
+          this.error(`产物被拆包了：入口引用到了分块 ${chunk.fileName}。思源只把 index.js 发给前端，分块拿不到、插件装不上`);
+        }
+        delete bundle[chunk.fileName];
+      }
+    },
+  };
+}
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -20,6 +44,7 @@ export default defineConfig({
 
   plugins: [
     svelte(),
+    singleFileOnly(),
     viteStaticCopy({
       targets: [
         { src: "./README*.md", dest: "./" },
@@ -81,7 +106,8 @@ export default defineConfig({
         entryFileNames: "[name].js",
         // 产物只能是单文件：思源内核只把 index.js 发给前端，拆出去的分块浏览器拿不到、整个插件挂不上。
         // 这边打包时也带着番茄共享库，共享库里一有懒导入就跟着被拆（12-17 实证：refDocUtils 的懒导入
-        // 把仿写的产物拆成了 logUtils-*.cjs 等）。Rolldown 默认拆包，以前没拆只是碰巧，这里明写关掉才算钉死。
+        // 把仿写的产物拆成了 logUtils-*.cjs 等）。Rolldown 默认拆包，以前没拆只是碰巧，这里明写关掉；
+        // 关掉以后还剩的那一种情况由上面的 singleFileOnly 兜着。
         codeSplitting: false,
         assetFileNames: (assetInfo) => {
           if (assetInfo.name === "style.css") {
